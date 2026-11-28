@@ -83,8 +83,12 @@ jobs:
         run: |
           mkdir -p dist
           if [ "$RUNNER_OS" == "Windows" ]; then
-            # Windows: un solo archivo que lo instala todo (app + VST3)
+            # Windows: instalador (app + VST3) y versión portable sin instalar
             cp "packaging/Output/Audio2Midi-Setup-Windows.exe" dist/
+            mkdir -p portable
+            cp "${{ env.STANDALONE_PATH }}" "portable/Audio 2 MIDI.exe"
+            cp packaging/LEEME.txt portable/
+            7z a -tzip "dist/Audio2Midi-Portable-Windows.zip" ./portable/*
           else
             mkdir -p staging
             cp -R "${{ env.VST3_PATH }}" "${{ env.STANDALONE_PATH }}" staging/
@@ -118,6 +122,7 @@ jobs:
             Audio 2 MIDI – compilado automáticamente.
 
             **Windows:** descarga `Audio2Midi-Setup-Windows.exe` y ábrelo. Instala todo en un paso: la app (con acceso directo en el escritorio) y el plugin VST3 para tu DAW.
+            **Windows sin instalar:** descarga `Audio2Midi-Portable-Windows.zip`, descomprímelo y abre `Audio 2 MIDI.exe`.
             Si Windows muestra "Windows protegió su PC", pulsa *Más información → Ejecutar de todas formas* (el instalador no está firmado).
 
             **macOS:** descomprime `Audio2Midi-macOS.zip`, copia `Audio 2 MIDI.vst3` a `/Library/Audio/Plug-Ins/VST3/` y ejecuta en Terminal:

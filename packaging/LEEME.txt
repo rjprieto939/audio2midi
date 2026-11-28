@@ -1,0 +1,15 @@
+AUDIO 2 MIDI - version portable (gratis, no necesita instalacion)
+
+1. Abre 'Audio 2 MIDI.exe' con doble clic.
+   Si Windows muestra 'Windows protegio su PC', pulsa
+   'Mas informacion' y luego 'Ejecutar de todas formas'.
+2. Arrastra un audio (WAV, MP3, AIFF, FLAC u OGG) a la ventana,
+   o haz clic en ella para buscarlo.
+3. Cuando diga 'Listo', pulsa 'Guardar .mid...' o arrastra el
+   boton azul a una pista MIDI de tu DAW.
+4. En el DAW, pon un instrumento en esa pista para que suene.
+
+Nota: esta version de prueba siempre genera un acorde de Do mayor.
+La transcripcion real (Basic Pitch) llega en la siguiente version.
+
+Plugin VST3: usa el instalador Audio2Midi-Setup-Windows.exe.

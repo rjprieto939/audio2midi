@@ -8,7 +8,8 @@ Plugin **VST3** (y app **Standalone**) hecho con JUCE que convierte un archivo d
 
 1. Ve a **Releases → latest** del repo y descarga `Audio2Midi-Setup-Windows.exe`.
 2. Ábrelo y sigue el asistente. Instala la app con un acceso directo en el escritorio y el plugin VST3 en `C:\Program Files\Common Files\VST3\`.
-3. Si Windows muestra "Windows protegió su PC", pulsa *Más información → Ejecutar de todas formas* (el instalador no está firmado).
+3. ¿Sin instalar nada? Descarga `Audio2Midi-Portable-Windows.zip`, descomprímelo y abre `Audio 2 MIDI.exe`.
+4. Si Windows muestra "Windows protegió su PC", pulsa *Más información → Ejecutar de todas formas* (el instalador no está firmado).
 
 ## Cómo se usa
 
