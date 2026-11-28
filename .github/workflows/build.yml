@@ -1,0 +1,126 @@
+name: Build Audio 2 MIDI
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PROJECT_NAME: Audio2Midi
+  PRODUCT_NAME: Audio 2 MIDI
+  BUILD_TYPE: Release
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: Windows
+            pluginval: ./pluginval.exe
+          - os: macos-latest
+            name: macOS
+            pluginval: pluginval.app/Contents/MacOS/pluginval
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.name }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # JUCE y Catch2 se descargan en el configure (FetchContent)
+      - name: Configure (Windows)
+        if: runner.os == 'Windows'
+        run: cmake -B build -A x64 -DA2M_BUILD_TESTS=ON
+
+      - name: Configure (macOS, Universal)
+        if: runner.os == 'macOS'
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DA2M_BUILD_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --config Release --target ${{ env.PROJECT_NAME }}_VST3 ${{ env.PROJECT_NAME }}_Standalone Tests --parallel 4
+
+      - name: Unit tests
+        working-directory: build
+        run: ctest -C Release --output-on-failure
+
+      - name: Set paths
+        shell: bash
+        run: |
+          ARTEFACTS="build/${PROJECT_NAME}_artefacts/Release"
+          echo "VST3_PATH=$ARTEFACTS/VST3/${PRODUCT_NAME}.vst3" >> $GITHUB_ENV
+          if [ "$RUNNER_OS" == "Windows" ]; then
+            echo "STANDALONE_PATH=$ARTEFACTS/Standalone/${PRODUCT_NAME}.exe" >> $GITHUB_ENV
+          else
+            echo "STANDALONE_PATH=$ARTEFACTS/Standalone/${PRODUCT_NAME}.app" >> $GITHUB_ENV
+          fi
+
+      - name: Ad-hoc code sign (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          codesign --force --deep --sign - "${{ env.VST3_PATH }}"
+          codesign --force --deep --sign - "${{ env.STANDALONE_PATH }}"
+
+      - name: Pluginval
+        shell: bash
+        run: |
+          curl -LO "https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_${{ runner.os }}.zip"
+          7z x -y pluginval_${{ runner.os }}.zip
+          ${{ matrix.pluginval }} --strictness-level 10 --verbose --validate "${{ env.VST3_PATH }}"
+
+      # Instalador de un clic: instala la app (.exe) y el VST3, crea accesos directos
+      - name: Build installer (Windows)
+        if: runner.os == 'Windows'
+        run: iscc "packaging\installer.iss"
+
+      - name: Package
+        shell: bash
+        run: |
+          mkdir -p dist
+          if [ "$RUNNER_OS" == "Windows" ]; then
+            # Windows: un solo archivo que lo instala todo (app + VST3)
+            cp "packaging/Output/Audio2Midi-Setup-Windows.exe" dist/
+          else
+            mkdir -p staging
+            cp -R "${{ env.VST3_PATH }}" "${{ env.STANDALONE_PATH }}" staging/
+            ditto -c -k staging "dist/Audio2Midi-macOS.zip"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Audio2Midi-${{ matrix.name }}
+          path: dist/*
+
+  release:
+    needs: build
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'Audio 2 MIDI (latest build)' }}
+          prerelease: ${{ !startsWith(github.ref, 'refs/tags/') }}
+          make_latest: true
+          files: dist/*
+          body: |
+            Audio 2 MIDI – compilado automáticamente.
+
+            **Windows:** descarga `Audio2Midi-Setup-Windows.exe` y ábrelo. Instala todo en un paso: la app (con acceso directo en el escritorio) y el plugin VST3 para tu DAW.
+            Si Windows muestra "Windows protegió su PC", pulsa *Más información → Ejecutar de todas formas* (el instalador no está firmado).
+
+            **macOS:** descomprime `Audio2Midi-macOS.zip`, copia `Audio 2 MIDI.vst3` a `/Library/Audio/Plug-Ins/VST3/` y ejecuta en Terminal:
+            `sudo xattr -cr "/Library/Audio/Plug-Ins/VST3/Audio 2 MIDI.vst3"`
+
+            Uso: arrastra un audio a la ventana, espera a "Listo" y pulsa **Guardar .mid...** o arrastra el botón azul al DAW.

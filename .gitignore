@@ -1,0 +1,17 @@
+# Build output
+build/
+Builds/
+cmake-build-*/
+out/
+
+# IDEs
+.vs/
+.vscode/
+.idea/
+*.xcworkspace
+xcuserdata/
+CMakeUserPresets.json
+
+# OS
+.DS_Store
+Thumbs.db
